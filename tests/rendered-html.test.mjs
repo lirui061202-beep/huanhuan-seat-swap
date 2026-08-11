@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 
 const root = new URL("../", import.meta.url);
@@ -44,19 +44,20 @@ test("ships the fan exchange product shell without a credential configurator", a
   assert.doesNotMatch(source, /google-analytics|gtag\(|segment\.com|mixpanel/);
 });
 
-test("production build server-renders the product title", async () => {
-  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
-  const { default: worker } = await import(workerUrl.href);
-  const response = await worker.fetch(
-    new Request("http://localhost/", { headers: { accept: "text/html" } }),
-    { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
-    { waitUntil() {}, passThroughOnException() {} },
+test("production build ships a private static product shell", async () => {
+  const html = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const assetNames = await readdir(new URL("../dist/assets/", import.meta.url));
+  const scripts = await Promise.all(
+    assetNames
+      .filter((name) => name.endsWith(".js"))
+      .map((name) => readFile(new URL(`../dist/assets/${name}`, import.meta.url), "utf8")),
   );
-  const html = await response.text();
-  assert.equal(response.status, 200);
+  const source = `${html}\n${scripts.join("\n")}`;
+
   assert.match(html, /<title>换换 · 演唱会换座互助<\/title>/i);
-  assert.match(html, /换换/);
-  assert.doesNotMatch(html, /波纹/);
-  assert.doesNotMatch(html, /codex-preview/);
+  assert.match(html, /name="viewport"/i);
+  assert.match(html, /演唱会同好的换座、出票与收票信息板/);
+  assert.match(html, /\/og\.png/);
+  assert.match(source, /换换/);
+  assert.doesNotMatch(source, /波纹|lirui061202|likunrui|@gmail\.com/i);
 });
