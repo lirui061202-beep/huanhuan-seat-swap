@@ -32,7 +32,13 @@ type FormState = {
   note: string;
 };
 
-const sessions = ["全部场次", "上海站 · 晚场", "重庆站", "北京站", "其他场次"];
+const sessions = [
+  { id: "all", date: "全部场次", day: "四场连开", time: "青岛站", value: "" },
+  { id: "2026-08-13", date: "8月13日", day: "周四", time: "18:30", value: "8月13日 · 周四 18:30" },
+  { id: "2026-08-14", date: "8月14日", day: "周五", time: "18:30", value: "8月14日 · 周五 18:30" },
+  { id: "2026-08-16", date: "8月16日", day: "周日", time: "18:30", value: "8月16日 · 周日 18:30" },
+  { id: "2026-08-17", date: "8月17日", day: "周一", time: "18:30", value: "8月17日 · 周一 18:30" },
+] as const;
 const filters: Array<{ value: "all" | RecordType; label: string }> = [
   { value: "all", label: "全部" },
   { value: "swap", label: "换座" },
@@ -78,7 +84,8 @@ function isMatch(record: SeatRecord, records: SeatRecord[]) {
 
 export default function SeatSwapApp() {
   const [records, setRecords] = useState<SeatRecord[]>([]);
-  const [session, setSession] = useState("全部场次");
+  const [sessionId, setSessionId] = useState("all");
+  const [publishSessionId, setPublishSessionId] = useState("2026-08-13");
   const [filter, setFilter] = useState<"all" | RecordType>("all");
   const [loading, setLoading] = useState(true);
   const [demo, setDemo] = useState(false);
@@ -112,20 +119,26 @@ export default function SeatSwapApp() {
     return () => window.clearTimeout(timer);
   }, [message]);
 
+  const activeSession = sessions.find((item) => item.id === sessionId) ?? sessions[0];
+  const publishSession = sessions.find((item) => item.id === publishSessionId) ?? sessions[1];
+
   const visible = useMemo(
     () =>
       records.filter(
         (record) =>
           record.status !== "已完成" &&
-          (session === "全部场次" || (session === "其他场次"
-            ? !sessions.slice(1, -1).some((item) => record.session.includes(item.split(" · ")[0]))
-            : record.session.includes(session.split(" · ")[0]))) &&
+          (sessionId === "all" || record.session.includes(activeSession.date)) &&
           (filter === "all" || record.type === filter),
       ),
-    [records, session, filter],
+    [records, sessionId, activeSession.date, filter],
   );
 
   const matchedCount = visible.filter((record) => isMatch(record, records)).length;
+
+  function openPublish() {
+    setPublishSessionId(sessionId === "all" ? "2026-08-13" : sessionId);
+    setOpen(true);
+  }
 
   async function copyContact(record: SeatRecord) {
     try {
@@ -148,8 +161,8 @@ export default function SeatSwapApp() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           ...form,
-          artist: "TF 家族",
-          session: session === "全部场次" ? "近期场次" : session,
+          artist: "TF家族四代「第肆象限」",
+          session: publishSession.value,
         }),
       });
       const payload = await response.json();
@@ -181,9 +194,9 @@ export default function SeatSwapApp() {
         </div>
 
         <section className="hero" id="top">
-          <div className="eyebrow"><span /> FOR EVERY MEETING</div>
-          <h1>让好位置，<br /><em>遇见刚好的人。</em></h1>
-          <p>面向演唱会同好的换座、出票与收票信息板。</p>
+          <div className="eyebrow"><span /> TF FAMILY · QINGDAO</div>
+          <h1>第肆象限，<br /><em>位置交换站。</em></h1>
+          <p>8月13 / 14 / 16 / 17日 · 青岛市民健身中心体育场</p>
           <div className="hero-meta" aria-label="平台状态">
             <div><strong>{records.length || "—"}</strong><span>当前信息</span></div>
             <div><strong>{matchedCount}</strong><span>可能匹配</span></div>
@@ -194,21 +207,43 @@ export default function SeatSwapApp() {
 
       <section className="control-panel" aria-label="信息筛选">
         <div className="control-heading">
-          <div><span className="section-index">01</span><h2>所有场次</h2></div>
-          <span className="fine-copy">点一下就能切换</span>
+          <div><span className="section-index">QINGDAO</span><h2>TF家族四代「第肆象限」</h2></div>
+          <span className="fine-copy">2026 · 青岛站</span>
         </div>
         <div className="session-grid" role="list" aria-label="选择演出场次">
           {sessions.map((item) => (
             <button
-              className={`session-chip ${session === item ? "active" : ""}`}
-              key={item}
-              onClick={() => setSession(item)}
+              className={`session-chip ${item.id === "all" ? "session-all" : ""} ${sessionId === item.id ? "active" : ""}`}
+              key={item.id}
+              onClick={() => setSessionId(item.id)}
               type="button"
             >
-              <span className="chip-orbit" aria-hidden="true" />
-              <span><small>{item === "全部场次" ? "ALL" : "SESSION"}</small><strong>{item}</strong></span>
+              <span className="session-date">{item.date}</span>
+              <span className="session-meta"><small>{item.day}</small><strong>{item.time}</strong></span>
             </button>
           ))}
+        </div>
+      </section>
+
+      <section className="venue-story" aria-label="演出与场馆信息">
+        <div className="venue-images">
+          <figure className="venue-photo">
+            <img src="/venue-qingdao.png" alt="青岛市民健身中心体育场外观" />
+            <figcaption>青岛市民健身中心体育场</figcaption>
+          </figure>
+          <figure className="event-poster">
+            <img src="/event-quadrant.jpg" alt="TF家族四代第肆象限青岛站演出海报" />
+          </figure>
+        </div>
+        <div className="venue-copy">
+          <span>VENUE NOTE · 青岛</span>
+          <h3>青岛市民健身中心体育场</h3>
+          <p>青岛市城阳区火炬路 · 四场均在同一场馆，开演时间均为 18:30。</p>
+          <div className="source-links">
+            <a href="https://www.qdxin.cn/wangwen/2026/390336.html" target="_blank" rel="noreferrer">演出信息来源 ↗</a>
+            <a href="https://deco.cscec.com/deco/xwzx/jtkx/201810/2890501.html" target="_blank" rel="noreferrer">场馆图来源 ↗</a>
+          </div>
+          <p className="map-note">未找到可核验的官方座位图，暂不使用网传版本。</p>
         </div>
       </section>
 
@@ -299,7 +334,7 @@ export default function SeatSwapApp() {
         <small>请独立核验票务信息，谨防脱离正规平台交易。</small>
       </footer>
 
-      <button className="publish-button" type="button" onClick={() => setOpen(true)}>
+      <button className="publish-button" type="button" onClick={openPublish}>
         <span aria-hidden="true" /><b>发布信息</b>
       </button>
 
@@ -333,6 +368,23 @@ export default function SeatSwapApp() {
                   </label>
                 ))}
               </fieldset>
+              <fieldset className="publish-session-picker">
+                <legend>选择场次<b>*</b></legend>
+                <div>
+                  {sessions.slice(1).map((item) => (
+                    <label className={publishSessionId === item.id ? "active" : ""} key={item.id}>
+                      <input
+                        type="radio"
+                        name="session"
+                        value={item.id}
+                        checked={publishSessionId === item.id}
+                        onChange={() => setPublishSessionId(item.id)}
+                      />
+                      <strong>{item.date}</strong><span>{item.day} · {item.time}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <div className="form-grid">
                 {form.type !== "buy" && (
                   <label><span>{form.type === "sell" ? "座位区域" : "当前区域"}<b>*</b></span><input required maxLength={80} value={form.fromArea} onChange={(e) => setForm({ ...form, fromArea: e.target.value })} placeholder="例：看台 205 · 12 排" /></label>
@@ -340,14 +392,19 @@ export default function SeatSwapApp() {
                 {form.type !== "sell" && (
                   <label><span>{form.type === "buy" ? "期望区域" : "想换区域"}<b>*</b></span><input required maxLength={80} value={form.toArea} onChange={(e) => setForm({ ...form, toArea: e.target.value })} placeholder="例：内场 B3 或相邻区域" /></label>
                 )}
-                <div className="split-fields">
-                  <label><span>{form.type === "buy" ? "预算" : "票价"}</span><input maxLength={80} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="例：¥680" /></label>
-                  <label><span>差价说明</span><input maxLength={80} value={form.extra} onChange={(e) => setForm({ ...form, extra: e.target.value })} placeholder="例：原价互补" /></label>
-                </div>
                 <label><span>联系方式<b>*</b></span><input required maxLength={120} value={form.contact} onChange={(e) => setForm({ ...form, contact: e.target.value })} placeholder="推荐填写微信号或 QQ" /></label>
-                <label><span>同好群</span><input maxLength={80} value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} placeholder="选填，不要填写群二维码链接" /></label>
-                <label><span>补充说明</span><textarea maxLength={240} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="说明张数、接受的区域和交易方式" /></label>
               </div>
+              <details className="optional-details">
+                <summary><span><strong>补充信息</strong><small>票价、差价、同好群、备注</small></span><i aria-hidden="true" /></summary>
+                <div className="form-grid optional-grid">
+                  <div className="split-fields">
+                    <label><span>{form.type === "buy" ? "预算" : "票价"}</span><input maxLength={80} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="例：¥680" /></label>
+                    <label><span>差价说明</span><input maxLength={80} value={form.extra} onChange={(e) => setForm({ ...form, extra: e.target.value })} placeholder="例：原价互补" /></label>
+                  </div>
+                  <label><span>同好群</span><input maxLength={80} value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} placeholder="选填，不要填写群二维码链接" /></label>
+                  <label><span>补充说明</span><textarea maxLength={240} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="说明张数、接受的区域和交易方式" /></label>
+                </div>
+              </details>
               <p className="form-privacy"><span aria-hidden="true" />联系方式只在主动点击时单条获取，列表不会直接展示完整内容。</p>
               <button className="submit-button" disabled={submitting} type="submit">
                 <span>{submitting ? "正在发布" : "确认发布"}</span><i aria-hidden="true" />

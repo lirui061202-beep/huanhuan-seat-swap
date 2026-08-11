@@ -16,6 +16,11 @@ test("ships the fan exchange product shell without a credential configurator", a
   assert.match(source, /换换/);
   assert.match(source, /换座|出票|收票/);
   assert.match(source, /全部场次/);
+  assert.match(source, /第肆象限/);
+  assert.match(source, /18:30/);
+  assert.match(source, /青岛市民健身中心体育场/);
+  assert.match(source, /补充信息/);
+  assert.match(source, /hero-concert\.png/);
   assert.match(source, /隐私|脱敏/);
   assert.match(source, /demo|演示/);
   assert.match(source, /@media \(max-width: 420px\)/);

@@ -65,10 +65,12 @@ button {
 .masthead {
   position: relative;
   overflow: hidden;
+  min-height: 520px;
   padding: 22px 22px 34px;
   color: white;
   background:
-    linear-gradient(145deg, rgba(33, 26, 32, 0.98), rgba(60, 45, 56, 0.95)),
+    linear-gradient(90deg, rgba(25, 14, 21, 0.98) 0%, rgba(34, 20, 29, 0.91) 47%, rgba(34, 19, 28, 0.3) 100%),
+    url("/hero-concert.png") center / cover no-repeat,
     var(--graphite);
 }
 
@@ -85,7 +87,7 @@ button {
   right: -118px;
   width: 270px;
   height: 270px;
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
     0 0 0 30px rgba(214, 79, 127, 0.05),
     0 0 0 66px rgba(255, 255, 255, 0.025);
@@ -182,7 +184,8 @@ button {
 }
 
 .hero {
-  padding: 56px 0 0;
+  max-width: 385px;
+  padding: 88px 0 0;
 }
 
 .eyebrow {
@@ -204,7 +207,7 @@ button {
 .hero h1 {
   margin: 16px 0 12px;
   font-family: "Songti SC", STSong, SimSun, serif;
-  font-size: clamp(36px, 10vw, 48px);
+  font-size: clamp(38px, 10.5vw, 50px);
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.23;
@@ -216,6 +219,7 @@ button {
 }
 
 .hero > p {
+  max-width: 310px;
   margin: 0;
   color: rgba(255, 255, 255, 0.58);
   font-size: 12px;
@@ -279,13 +283,13 @@ button {
   min-width: 28px;
   height: 19px;
   padding: 0 5px;
-  border-radius: 6px;
+  border-radius: 0;
   color: var(--rose-dark);
-  background: var(--rose-soft);
+  background: transparent;
   font-family: ui-monospace, monospace;
   font-size: 9px;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.14em;
 }
 
 .control-heading h2,
@@ -320,44 +324,51 @@ button {
 }
 
 .session-chip {
-  display: flex;
-  gap: 10px;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: end;
   min-width: 0;
-  min-height: 52px;
-  padding: 9px 11px;
+  min-height: 70px;
+  padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: linear-gradient(135deg, #fff, #fbf5f8);
+  border-radius: 16px;
+  background: #fff;
   text-align: left;
   cursor: pointer;
   transition: 160ms ease;
 }
 
-.session-chip:first-child {
+.session-chip.session-all {
   grid-column: 1 / -1;
+  min-height: 58px;
+  background: linear-gradient(115deg, #fff, #f9edf2);
 }
 
-.session-chip > span:last-child {
+.session-meta {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-end;
+  gap: 4px;
 }
 
-.session-chip small {
-  color: #a1939b;
-  font-family: ui-monospace, monospace;
-  font-size: 7px;
-  letter-spacing: 0.12em;
-}
-
-.session-chip strong {
-  overflow: hidden;
-  font-size: 10px;
+.session-date {
+  font-family: "Songti SC", STSong, serif;
+  font-size: 16px;
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.session-meta small {
+  color: #a1939b;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.session-meta strong {
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .session-chip.active {
@@ -367,8 +378,63 @@ button {
   box-shadow: 0 7px 18px rgba(42, 36, 41, 0.16);
 }
 
-.session-chip.active small { color: rgba(255, 255, 255, 0.48); }
-.session-chip.active .chip-orbit { border-color: #efa8c2; background: var(--rose); }
+.session-chip.active small { color: rgba(255, 255, 255, 0.55); }
+
+.venue-story {
+  margin: 18px 20px 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: #241d22;
+  box-shadow: var(--soft-shadow);
+}
+
+.venue-images {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(110px, 0.72fr);
+  gap: 3px;
+  height: 230px;
+  padding: 3px;
+}
+
+.venue-images figure {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.venue-photo { border-radius: 20px 7px 7px 7px; }
+.event-poster { border-radius: 7px 20px 7px 7px; }
+.venue-images img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.event-poster img { object-position: center top; }
+
+.venue-photo::after {
+  position: absolute;
+  inset: 45% 0 0;
+  content: "";
+  background: linear-gradient(transparent, rgba(24, 17, 22, 0.8));
+}
+
+.venue-photo figcaption {
+  position: absolute;
+  z-index: 1;
+  right: 12px;
+  bottom: 11px;
+  left: 12px;
+  color: white;
+  font-family: "Songti SC", STSong, serif;
+  font-size: 12px;
+}
+
+.venue-copy { padding: 19px 18px 18px; color: white; }
+.venue-copy > span { color: #dc8dad; font-size: 8px; font-weight: 800; letter-spacing: 0.18em; }
+.venue-copy h3 { margin: 8px 0 7px; font-family: "Songti SC", STSong, serif; font-size: 20px; }
+.venue-copy > p { margin: 0; color: rgba(255, 255, 255, 0.58); font-size: 10px; line-height: 1.7; }
+
+.source-links { display: flex; gap: 15px; margin-top: 13px; }
+.source-links a { color: #f1b8cd; font-size: 9px; text-decoration: none; }
+.venue-copy .map-note { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 9px; }
 
 .artist-scroll::-webkit-scrollbar { display: none; }
 
@@ -828,6 +894,44 @@ button {
 .type-picker label > span { width: 6px; height: 6px; border: 1px solid currentColor; border-radius: 50%; }
 .type-picker label.active > span { background: #eea9c3; border-color: #eea9c3; box-shadow: 0 0 0 3px rgba(238, 169, 195, 0.18); }
 
+.publish-session-picker {
+  margin: 0 0 17px;
+  padding: 0;
+  border: 0;
+}
+
+.publish-session-picker legend {
+  margin-bottom: 9px;
+  color: #675c63;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.publish-session-picker legend b { margin-left: 3px; color: var(--rose); }
+
+.publish-session-picker > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.publish-session-picker label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #f8f4f6;
+  cursor: pointer;
+}
+
+.publish-session-picker label.active { color: white; border-color: #3b3037; background: #3b3037; }
+.publish-session-picker input { position: absolute; opacity: 0; pointer-events: none; }
+.publish-session-picker strong { font-family: "Songti SC", STSong, serif; font-size: 12px; }
+.publish-session-picker span { color: var(--muted); font-size: 8px; }
+.publish-session-picker label.active span { color: rgba(255, 255, 255, 0.58); }
+
 .form-grid { display: grid; gap: 13px; }
 .form-grid label { display: grid; gap: 7px; }
 .form-grid label > span { color: #5f555c; font-size: 10px; font-weight: 700; }
@@ -852,6 +956,32 @@ button {
 .form-grid textarea::placeholder { color: #b0a4ab; }
 
 .split-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.optional-details {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #f7f2f5;
+}
+
+.optional-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 51px;
+  padding: 9px 13px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.optional-details summary::-webkit-details-marker { display: none; }
+.optional-details summary > span { display: flex; flex-direction: column; gap: 3px; }
+.optional-details summary strong { color: #5e535a; font-size: 10px; }
+.optional-details summary small { color: #9b8e96; font-size: 8px; }
+.optional-details summary i { width: 8px; height: 8px; border-right: 1px solid #83747d; border-bottom: 1px solid #83747d; transform: rotate(45deg); transition: 160ms ease; }
+.optional-details[open] summary i { transform: rotate(225deg); }
+.optional-details[open] summary { border-bottom: 1px solid var(--line); }
+.optional-grid { padding: 13px; background: white; border-radius: 0 0 13px 13px; }
 .form-privacy { display: flex; gap: 8px; align-items: flex-start; margin: 15px 0; color: #8b7c85; font-size: 8px; line-height: 1.6; }
 .form-privacy > span { flex: 0 0 auto; width: 11px; height: 11px; border: 1px solid #a3919b; border-radius: 50%; }
 
@@ -902,6 +1032,8 @@ button {
   .feed { padding-right: 16px; padding-left: 16px; }
   .artist-scroll { margin-right: -16px; margin-left: -16px; padding-right: 16px; padding-left: 16px; }
   .session-grid { gap: 7px; }
+  .venue-story { margin-right: 16px; margin-left: 16px; }
+  .venue-images { height: 205px; }
   .privacy-note,
   .demo-note { margin-right: 16px; margin-left: 16px; }
   .route { gap: 7px; }
