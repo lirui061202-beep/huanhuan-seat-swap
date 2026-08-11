@@ -15,6 +15,6 @@
     "incremental": true,
     "paths": { "@/*": ["./*"] }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "**/*.mts", "**/*.mjs"],
+  "include": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.mjs"],
   "exclude": ["node_modules", "dist"]
 }

@@ -14,5 +14,6 @@ export interface SeatRecordInput {
 export function validateRecord(input: unknown): SeatRecordInput;
 export function toDatabaseRecord(input: unknown): SeatRecordInput & { status: "active"; createdAt: number };
 export function toPublicRecord(input: unknown): unknown;
+export function publicCreatedRecord(input: unknown): unknown;
 export function maskContact(value: unknown): string;
 export const demoRecords: readonly unknown[];

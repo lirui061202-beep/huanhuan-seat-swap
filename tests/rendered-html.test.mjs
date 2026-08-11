@@ -5,13 +5,13 @@ import test from "node:test";
 const root = new URL("../", import.meta.url);
 
 test("ships the fan exchange product shell without a credential configurator", async () => {
-  const [page, app, css, layout] = await Promise.all([
-    readFile(new URL("app/page.tsx", root), "utf8"),
+  const [html, main, app, css] = await Promise.all([
+    readFile(new URL("index.html", root), "utf8"),
+    readFile(new URL("src/main.tsx", root), "utf8"),
     readFile(new URL("app/SeatSwapApp.tsx", root), "utf8"),
     readFile(new URL("app/globals.css", root), "utf8"),
-    readFile(new URL("app/layout.tsx", root), "utf8"),
   ]);
-  const source = `${page}\n${app}\n${css}\n${layout}`;
+  const source = `${html}\n${main}\n${app}\n${css}`;
 
   assert.match(source, /换换/);
   assert.match(source, /换座|出票|收票/);
