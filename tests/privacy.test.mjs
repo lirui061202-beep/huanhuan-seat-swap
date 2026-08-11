@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const excluded = new Set([".git", ".next", "dist", "node_modules", "docs", "tests"]);
+
+async function sourceFiles(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    if (excluded.has(entry.name)) continue;
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...(await sourceFiles(absolute)));
+    else if (/\.(?:js|mjs|ts|tsx|json|md|html|css)$/.test(entry.name)) files.push(absolute);
+  }
+  return files;
+}
+
+test("repository guardrails keep owner identity and credentials out of the product", async () => {
+  const [ignore, readme, files] = await Promise.all([
+    readFile(path.join(root, ".gitignore"), "utf8"),
+    readFile(path.join(root, "README.md"), "utf8"),
+    sourceFiles(root),
+  ]);
+  const source = (await Promise.all(files.map((file) => readFile(file, "utf8")))).join("\n");
+
+  assert.match(ignore, /^\.env\*?$/m);
+  assert.match(readme, /换换/);
+  assert.doesNotMatch(source, /FEISHU_|app_secret|tenant_access_token|BUILTIN_FEISHU/i);
+  assert.doesNotMatch(source, /google-analytics|gtag\(|mixpanel|segment\.com/i);
+  assert.doesNotMatch(source, /lirui061202|likunrui|@qq\.com|@gmail\.com/i);
+  assert.doesNotMatch(source, /波纹/);
+});

@@ -1,23 +1,23 @@
-# Bowen Seat Swap Implementation Plan
+# Huanhuan Seat Swap Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build and publish a polished, mobile-first concert seat-swap site whose Feishu credentials exist only in server runtime variables.
+**Goal:** Build and publish a polished, mobile-first concert seat-swap site backed by managed persistence.
 
-**Architecture:** A vinext/React page renders the product UI and calls same-origin route handlers. A focused Feishu adapter validates records, masks contacts in list responses, and reads credentials only from the worker runtime. The site falls back to clearly marked demo data until the four runtime values are configured.
+**Architecture:** A vinext/React page renders the product UI and calls same-origin route handlers. A managed D1 database stores submissions, while list responses mask contacts and the contact route retrieves one record at a time.
 
-**Tech Stack:** React 19, vinext, TypeScript, CSS, Node test runner, OpenAI Sites, GitHub CLI.
+**Tech Stack:** React 19, vinext, TypeScript, CSS, D1/SQLite, Node test runner, OpenAI Sites, GitHub CLI.
 
 ## Global Constraints
 
 - Do not place owner identity, analytics, tracking pixels, official logos, artist portraits, or Feishu values in public UI or client bundles.
 - Use a mobile-first 360–480px layout with no horizontal overflow.
 - Preserve swap, sell, buy, filtering, publishing, matching, and masked-contact flows.
-- Runtime keys are exactly `FEISHU_APP_ID`, `FEISHU_APP_SECRET`, `FEISHU_APP_TOKEN`, and `FEISHU_TABLE_ID`.
+- The owner must not need to configure or maintain a backend server.
 
 ---
 
-### Task 1: Secure record boundary
+### Task 1: Secure managed record boundary
 
 **Files:**
 - Create: `lib/records.ts`
@@ -26,7 +26,7 @@
 - Test: `tests/records.test.mjs`
 
 **Interfaces:**
-- Produces: `validateRecord(input)`, `maskContact(value)`, `listRecords(env)`, `createRecord(env, input)`, and `getContact(env, recordId)`.
+- Produces: validation/masking helpers, a D1 schema, list/create operations, and single-record contact lookup.
 - Route contract: `GET /api/records`, `POST /api/records`, and `GET /api/contact?id=<record_id>`.
 
 - [ ] **Step 1: Write failing validation and masking tests**
@@ -38,7 +38,7 @@ test("list records never expose full contact", () => {
 ```
 
 - [ ] **Step 2: Run `node --test tests/records.test.mjs` and verify the module-missing failure**
-- [ ] **Step 3: Implement enum checks, length limits, Feishu token exchange, field mapping, masked list output, and single-record contact lookup**
+- [ ] **Step 3: Implement enum checks, length limits, D1 field mapping, masked list output, and single-record contact lookup**
 - [ ] **Step 4: Re-run the test and verify all assertions pass**
 - [ ] **Step 5: Commit as `feat: add secure Feishu record boundary`**
 
@@ -59,7 +59,7 @@ test("list records never expose full contact", () => {
 - [ ] **Step 2: Run `npm test` and verify it fails because the page is absent**
 - [ ] **Step 3: Implement the ticket-stub, pearl-pink, graphite stage design with CSS icons and responsive layout**
 - [ ] **Step 4: Implement filtering, publish form, loading/error/demo states, and on-demand contact copy**
-- [ ] **Step 5: Run `npm test` and `npm run build`; fix failures and commit as `feat: redesign the Bowen fan exchange`**
+- [ ] **Step 5: Run the tests and build; fix failures and commit as `feat: redesign the Huanhuan fan exchange`**
 
 ### Task 3: Privacy guardrails and publication
 
@@ -78,4 +78,4 @@ test("list records never expose full contact", () => {
 - [ ] **Step 2: Run the privacy test and verify the expected failure before guardrail files exist**
 - [ ] **Step 3: Add ignored environment files, placeholder-only setup documentation, hosting metadata, and privacy-safe metadata**
 - [ ] **Step 4: Run the full tests, build, and repository scan; verify zero failures**
-- [ ] **Step 5: Commit, create the public `bowen-seat-swap` GitHub repository, push `main`, publish the exact commit with Sites, and verify the URL responds**
+- [ ] **Step 5: Commit, create the public `huanhuan-seat-swap` GitHub repository, push `main`, publish the exact commit with Sites, and verify the URL responds**

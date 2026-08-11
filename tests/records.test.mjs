@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   maskContact,
+  toDatabaseRecord,
   toPublicRecord,
   validateRecord,
 } from "../lib/records.mjs";
@@ -14,21 +15,40 @@ test("masks contact details without exposing the original value", () => {
 
 test("list records never expose a full contact", () => {
   const record = toPublicRecord({
-    record_id: "rec_demo",
-    fields: {
-      类型: "换座",
-      当前区域: "看台 A 区",
-      想换区域: "内场 B 区",
-      联系方式: "微信:bowen12345",
-      艺人: "TF 家族",
-      场次: "上海站",
-      状态: "有效",
-    },
+    id: 18,
+    type: "swap",
+    fromArea: "看台 A 区",
+    toArea: "内场 B 区",
+    contact: "微信:bowen12345",
+    artist: "TF 家族",
+    session: "上海站",
+    status: "active",
+    createdAt: 1786460000000,
   });
 
   assert.equal(record.contactMasked, "微信:bo****45");
   assert.equal("contact" in record, false);
   assert.equal(JSON.stringify(record).includes("bowen12345"), false);
+});
+
+test("maps validated submissions to managed database values", () => {
+  const values = toDatabaseRecord({
+    type: "sell",
+    fromArea: "看台 112",
+    toArea: "",
+    price: "680",
+    extra: "不加价",
+    contact: "QQ:271828",
+    group: "同好群",
+    note: "支持正规平台",
+    artist: "TF 家族",
+    session: "重庆站",
+  });
+
+  assert.equal(values.type, "sell");
+  assert.equal(values.status, "active");
+  assert.equal(values.contact, "QQ:271828");
+  assert.equal(typeof values.createdAt, "number");
 });
 
 test("validates allowed types and required fields", () => {
