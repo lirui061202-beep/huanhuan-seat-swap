@@ -34,3 +34,20 @@ test("repository guardrails keep owner identity and credentials out of the produ
   assert.doesNotMatch(source, /lirui061202|likunrui|@qq\.com|@gmail\.com/i);
   assert.doesNotMatch(source, /波纹/);
 });
+
+test("Netlify deploy contract keeps runtime state private", async () => {
+  const [ignore, config, html, recordsFunction, contactFunction] = await Promise.all([
+    readFile(path.join(root, ".gitignore"), "utf8"),
+    readFile(path.join(root, "netlify.toml"), "utf8"),
+    readFile(path.join(root, "dist", "index.html"), "utf8"),
+    import("../netlify/functions/records.mjs"),
+    import("../netlify/functions/contact.mjs"),
+  ]);
+
+  assert.match(ignore, /^\.netlify\/$/m);
+  assert.match(config, /publish\s*=\s*"dist"/);
+  assert.match(config, /directory\s*=\s*"netlify\/functions"/);
+  assert.deepEqual(recordsFunction.config, { path: "/api/records" });
+  assert.deepEqual(contactFunction.config, { path: "/api/contact" });
+  assert.doesNotMatch(`${html}\n${config}`, /lirui061202|likunrui|@gmail\.com/i);
+});
