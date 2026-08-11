@@ -32,8 +32,7 @@ type FormState = {
   note: string;
 };
 
-const artists = ["全部", "TF 家族", "时代少年团", "登陆少年"];
-const sessions = ["全部场次", "上海站 · 晚场", "重庆站", "北京站"];
+const sessions = ["全部场次", "上海站 · 晚场", "重庆站", "北京站", "其他场次"];
 const filters: Array<{ value: "all" | RecordType; label: string }> = [
   { value: "all", label: "全部" },
   { value: "swap", label: "换座" },
@@ -79,7 +78,6 @@ function isMatch(record: SeatRecord, records: SeatRecord[]) {
 
 export default function SeatSwapApp() {
   const [records, setRecords] = useState<SeatRecord[]>([]);
-  const [artist, setArtist] = useState("全部");
   const [session, setSession] = useState("全部场次");
   const [filter, setFilter] = useState<"all" | RecordType>("all");
   const [loading, setLoading] = useState(true);
@@ -119,11 +117,12 @@ export default function SeatSwapApp() {
       records.filter(
         (record) =>
           record.status !== "已完成" &&
-          (artist === "全部" || record.artist === artist) &&
-          (session === "全部场次" || record.session.includes(session.split(" · ")[0])) &&
+          (session === "全部场次" || (session === "其他场次"
+            ? !sessions.slice(1, -1).some((item) => record.session.includes(item.split(" · ")[0]))
+            : record.session.includes(session.split(" · ")[0]))) &&
           (filter === "all" || record.type === filter),
       ),
-    [records, artist, session, filter],
+    [records, session, filter],
   );
 
   const matchedCount = visible.filter((record) => isMatch(record, records)).length;
@@ -149,7 +148,7 @@ export default function SeatSwapApp() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           ...form,
-          artist: artist === "全部" ? "TF 家族" : artist,
+          artist: "TF 家族",
           session: session === "全部场次" ? "近期场次" : session,
         }),
       });
@@ -195,29 +194,22 @@ export default function SeatSwapApp() {
 
       <section className="control-panel" aria-label="信息筛选">
         <div className="control-heading">
-          <div><span className="section-index">01</span><h2>找到你的场次</h2></div>
-          <span className="fine-copy">按艺人与场次筛选</span>
+          <div><span className="section-index">01</span><h2>所有场次</h2></div>
+          <span className="fine-copy">点一下就能切换</span>
         </div>
-        <div className="artist-scroll" role="list" aria-label="选择艺人或团体">
-          {artists.map((item) => (
+        <div className="session-grid" role="list" aria-label="选择演出场次">
+          {sessions.map((item) => (
             <button
-              className={`artist-chip ${artist === item ? "active" : ""}`}
+              className={`session-chip ${session === item ? "active" : ""}`}
               key={item}
-              onClick={() => setArtist(item)}
+              onClick={() => setSession(item)}
               type="button"
             >
-              <span className="chip-orbit" aria-hidden="true" />{item}
+              <span className="chip-orbit" aria-hidden="true" />
+              <span><small>{item === "全部场次" ? "ALL" : "SESSION"}</small><strong>{item}</strong></span>
             </button>
           ))}
         </div>
-        <label className="select-wrap">
-          <span className="select-mark" aria-hidden="true" />
-          <span className="select-copy"><small>演出场次</small><strong>{session}</strong></span>
-          <select value={session} onChange={(event) => setSession(event.target.value)} aria-label="选择演出场次">
-            {sessions.map((item) => <option key={item}>{item}</option>)}
-          </select>
-          <span className="chevron" aria-hidden="true" />
-        </label>
       </section>
 
       <aside className="privacy-note">

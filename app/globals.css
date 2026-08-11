@@ -312,6 +312,64 @@ button {
   scrollbar-width: none;
 }
 
+.session-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.session-chip {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  min-height: 52px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff, #fbf5f8);
+  text-align: left;
+  cursor: pointer;
+  transition: 160ms ease;
+}
+
+.session-chip:first-child {
+  grid-column: 1 / -1;
+}
+
+.session-chip > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.session-chip small {
+  color: #a1939b;
+  font-family: ui-monospace, monospace;
+  font-size: 7px;
+  letter-spacing: 0.12em;
+}
+
+.session-chip strong {
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-chip.active {
+  color: white;
+  border-color: var(--graphite);
+  background: var(--graphite);
+  box-shadow: 0 7px 18px rgba(42, 36, 41, 0.16);
+}
+
+.session-chip.active small { color: rgba(255, 255, 255, 0.48); }
+.session-chip.active .chip-orbit { border-color: #efa8c2; background: var(--rose); }
+
 .artist-scroll::-webkit-scrollbar { display: none; }
 
 .artist-chip {
@@ -843,6 +901,7 @@ button {
   .control-panel,
   .feed { padding-right: 16px; padding-left: 16px; }
   .artist-scroll { margin-right: -16px; margin-left: -16px; padding-right: 16px; padding-left: 16px; }
+  .session-grid { gap: 7px; }
   .privacy-note,
   .demo-note { margin-right: 16px; margin-left: 16px; }
   .route { gap: 7px; }

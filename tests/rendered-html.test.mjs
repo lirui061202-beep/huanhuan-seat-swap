@@ -15,10 +15,12 @@ test("ships the fan exchange product shell without a credential configurator", a
 
   assert.match(source, /换换/);
   assert.match(source, /换座|出票|收票/);
+  assert.match(source, /全部场次/);
   assert.match(source, /隐私|脱敏/);
   assert.match(source, /demo|演示/);
   assert.match(source, /@media \(max-width: 420px\)/);
   assert.doesNotMatch(source, /App Secret|应用密钥|cfg_app|BUILTIN_FEISHU/);
+  assert.doesNotMatch(source, /选择艺人或团体/);
   assert.doesNotMatch(source, /google-analytics|gtag\(|segment\.com|mixpanel/);
 });
 
