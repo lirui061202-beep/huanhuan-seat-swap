@@ -22,7 +22,7 @@
 **Files:**
 - Modify: `tests/rendered-html.test.mjs`
 
-- [ ] Add assertions for the six event names, August/September tabs, TMEA A–F regions, quick area labels, and no-rumor copy.
+- [ ] Add assertions for the six event names, August/September and TF五代 tabs, TMEA A–F regions, quick area labels, and no-rumor copy.
 - [ ] Run `pnpm test` and verify the source-shell test fails because the catalog is missing.
 
 ### Task 2: Event catalog and interactions
