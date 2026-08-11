@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import { lstat, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -36,10 +36,11 @@ test("repository guardrails keep owner identity and credentials out of the produ
 });
 
 test("Netlify deploy contract keeps runtime state private", async () => {
-  const [ignore, config, html, recordsFunction, contactFunction] = await Promise.all([
+  const [ignore, config, html, blobsPackage, recordsFunction, contactFunction] = await Promise.all([
     readFile(path.join(root, ".gitignore"), "utf8"),
     readFile(path.join(root, "netlify.toml"), "utf8"),
     readFile(path.join(root, "dist", "index.html"), "utf8"),
+    lstat(path.join(root, "node_modules", "@netlify", "blobs")),
     import("../netlify/functions/records.mjs"),
     import("../netlify/functions/contact.mjs"),
   ]);
@@ -49,5 +50,6 @@ test("Netlify deploy contract keeps runtime state private", async () => {
   assert.match(config, /directory\s*=\s*"netlify\/functions"/);
   assert.deepEqual(recordsFunction.config, { path: "/api/records" });
   assert.deepEqual(contactFunction.config, { path: "/api/contact" });
+  assert.equal(blobsPackage.isSymbolicLink(), false);
   assert.doesNotMatch(`${html}\n${config}`, /lirui061202|likunrui|@gmail\.com/i);
 });
