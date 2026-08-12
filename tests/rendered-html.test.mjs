@@ -47,6 +47,12 @@ test("ships the fan exchange product shell without a credential configurator", a
   assert.match(app, /compact/);
   assert.match(app, /inert/);
   assert.match(app, /Escape/);
+  assert.match(app, /managementCode/);
+  assert.match(app, /当前具体座位/);
+  assert.match(app, /管理我的信息/);
+  assert.match(app, /已换/);
+  assert.match(app, /已出/);
+  assert.match(app, /删除/);
   assert.doesNotMatch(source, /整个夏天，/);
   assert.doesNotMatch(source, /TF 家族相关演出、场次、地点与换座信息集中整理/);
   assert.doesNotMatch(source, /hero-meta/);

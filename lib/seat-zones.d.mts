@@ -1,5 +1,7 @@
 export type SeatPlanSourceKind = "published-plan" | "fan-reference" | "fare-fallback";
 export type SeatPlanLayout = "arena" | "stadium";
+export type SeatEvidenceLevel = "official-map" | SeatPlanSourceKind;
+export type SeatRenderMode = "spatial-reference" | "tier-only" | "fare-only";
 
 export type SeatZone = {
   value: string;
@@ -11,6 +13,9 @@ export type SeatZone = {
 
 export type SeatPlan = {
   sourceKind: SeatPlanSourceKind;
+  evidenceLevel: SeatEvidenceLevel;
+  renderMode: SeatRenderMode;
+  stagePosition?: "top";
   sourceLabel: string;
   sourceUrl: string | null;
   layout: SeatPlanLayout;

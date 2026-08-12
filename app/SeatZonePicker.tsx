@@ -115,7 +115,7 @@ export default function SeatZonePicker({
     );
   }
 
-  const map = (
+  const spatialMap = (
     <div className={`seat-map seat-map-${plan.layout}`}>
       <div className="seat-map-stage"><span>{plan.stageLabel}</span></div>
       <div className="seat-map-groups">
@@ -145,6 +145,27 @@ export default function SeatZonePicker({
     </div>
   );
 
+  const verifiedList = (
+    <div className={`seat-evidence-list seat-evidence-${plan.renderMode}`}>
+      {groups.map((group) => (
+        <div className="seat-zone-group" key={group}>
+          <span>{group}</span>
+          <div className="seat-zone-row">{activePlan.zones.filter((zone) => zone.group === group).map(zoneButton)}</div>
+        </div>
+      ))}
+      <button
+        type="button"
+        className={`seat-zone-button seat-zone-other ${selectedFrom === "其他区域" ? "is-from" : ""} ${selectedTo === "其他区域" ? "is-to" : ""}`}
+        aria-pressed={selectedFrom === "其他区域" || selectedTo === "其他区域"}
+        onClick={() => chooseFromMap("其他区域")}
+      >
+        其他区域
+      </button>
+    </div>
+  );
+  const selectionView = plan.renderMode === "spatial-reference" ? spatialMap : verifiedList;
+  const viewLabel = plan.renderMode === "fare-only" ? "展开票档选择" : plan.renderMode === "tier-only" ? "展开已公开分区" : "展开区域图点选";
+
   return (
     <section className={`seat-zone-picker ${compact ? "seat-zone-picker-compact" : ""}`} aria-label="座位区域选择">
       <div className="seat-picker-heading">
@@ -163,7 +184,7 @@ export default function SeatZonePicker({
         </div>
       )}
 
-      {compact ? <details className="compact-seat-map"><summary>展开区域图点选<i aria-hidden="true" /></summary>{map}</details> : map}
+      {compact ? <details className="compact-seat-map"><summary>{viewLabel}<i aria-hidden="true" /></summary>{selectionView}</details> : selectionView}
 
       <div className="seat-map-legend" aria-label="已选区域图例">
         {mode !== "buy" && <span className="legend-from"><i /> 当前：{fromArea || "未选"}</span>}
@@ -176,7 +197,7 @@ export default function SeatZonePicker({
       </div>
 
       <p className="seat-source-note">
-        {plan.sourceKind === "fare-fallback" ? "暂无可核验区号图，先按票档选择。" : "分区用于快速填写，最终以票面区域为准。"}
+        {plan.renderMode === "fare-only" ? "暂无可核验区号图，只按票档选择，不代表座位方位。" : plan.renderMode === "tier-only" ? "仅展示已公开层级，不代表左右或远近方位。" : "粉丝参考已按单面台校正：舞台在上，北侧更远；最终以票面区域为准。"}
         {plan.sourceUrl && <a href={plan.sourceUrl} target="_blank" rel="noreferrer">查看来源 ↗</a>}
       </p>
     </section>

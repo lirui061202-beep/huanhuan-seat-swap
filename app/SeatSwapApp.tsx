@@ -10,6 +10,8 @@ type SeatRecord = {
   type: RecordType;
   fromArea: string;
   toArea: string;
+  fromSeat: string;
+  toSeat: string;
   price: string;
   extra: string;
   contactMasked: string;
@@ -26,12 +28,18 @@ type FormState = {
   type: RecordType;
   fromArea: string;
   toArea: string;
+  fromSeat: string;
+  toSeat: string;
   price: string;
   extra: string;
   contact: string;
   group: string;
   note: string;
 };
+
+type ManagementNotice = { id: string; code: string };
+
+const MANAGEMENT_CODES_KEY = "huanhuan-management-codes";
 
 type SessionInfo = {
   id: string;
@@ -193,7 +201,7 @@ const typeCopy = {
   buy: { label: "收票", action: "期望区域", from: "求购", tone: "mint" },
 } as const;
 
-const emptyForm: FormState = { type: "swap", fromArea: "", toArea: "", price: "", extra: "", contact: "", group: "", note: "" };
+const emptyForm: FormState = { type: "swap", fromArea: "", toArea: "", fromSeat: "", toSeat: "", price: "", extra: "", contact: "", group: "", note: "" };
 
 function relativeTime(timestamp: number) {
   const minutes = Math.max(1, Math.floor((Date.now() - timestamp) / 60000));
@@ -224,8 +232,14 @@ export default function SeatSwapApp() {
   const [activeSeatTarget, setActiveSeatTarget] = useState<SeatTarget>("fromArea");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
+  const [managementCodes, setManagementCodes] = useState<Record<string, string>>({});
+  const [managementNotice, setManagementNotice] = useState<ManagementNotice | null>(null);
+  const [managerOpen, setManagerOpen] = useState(false);
+  const [managedRecordId, setManagedRecordId] = useState("");
+  const [managementCodeInput, setManagementCodeInput] = useState("");
+  const [managing, setManaging] = useState(false);
   const publishButtonRef = useRef<HTMLButtonElement>(null);
-  const sheetRef = useRef<HTMLElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -251,8 +265,18 @@ export default function SeatSwapApp() {
   }, [message]);
 
   useEffect(() => {
-    const sheet = sheetRef.current;
-    if (!open || !sheet) return;
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(MANAGEMENT_CODES_KEY) ?? "{}");
+      if (saved && typeof saved === "object") setManagementCodes(saved);
+    } catch {
+      window.localStorage.removeItem(MANAGEMENT_CODES_KEY);
+    }
+  }, []);
+
+  useEffect(() => {
+    const sheet = dialogRef.current;
+    const modalOpen = open || managerOpen || Boolean(managementNotice);
+    if (!modalOpen || !sheet) return;
     const overlay = sheet.parentElement;
     const siblings = Array.from(overlay?.parentElement?.children ?? [])
       .filter((element): element is HTMLElement => element instanceof HTMLElement && element !== overlay);
@@ -289,7 +313,7 @@ export default function SeatSwapApp() {
       previousInert.forEach(([element, inert]) => { element.inert = inert; });
       publishButtonRef.current?.focus();
     };
-  }, [open]);
+  }, [open, managerOpen, managementNotice]);
 
   const filteredEvents = familyId === "all"
     ? events
@@ -317,7 +341,7 @@ export default function SeatSwapApp() {
     const nextEvent = nextFamilyId === "all" ? activeEvent : events.find((item) => item.groups.includes(nextFamilyId));
     if (nextEvent) {
       setEventId(nextEvent.id);
-      setForm((current) => ({ ...current, fromArea: "", toArea: "" }));
+      setForm((current) => ({ ...current, fromArea: "", toArea: "", fromSeat: "", toSeat: "" }));
       setActiveSeatTarget("fromArea");
       const firstOpen = nextEvent.sessions.find((item) => !item.ended);
       if (firstOpen) setPublishSessionId(firstOpen.id);
@@ -328,7 +352,7 @@ export default function SeatSwapApp() {
     const nextEvent = events.find((item) => item.id === nextEventId);
     if (!nextEvent) return;
     setEventId(nextEvent.id);
-    setForm((current) => ({ ...current, fromArea: "", toArea: "" }));
+    setForm((current) => ({ ...current, fromArea: "", toArea: "", fromSeat: "", toSeat: "" }));
     setActiveSeatTarget("fromArea");
     setSessionId("all");
     const firstOpen = nextEvent.sessions.find((item) => !item.ended);
@@ -352,6 +376,8 @@ export default function SeatSwapApp() {
       type,
       fromArea: type === "buy" ? "" : current.fromArea,
       toArea: type === "sell" ? "" : current.toArea,
+      fromSeat: type === "buy" ? "" : current.fromSeat,
+      toSeat: type === "sell" ? "" : current.toSeat,
     }));
     setActiveSeatTarget(type === "buy" ? "toArea" : "fromArea");
   }
@@ -372,6 +398,50 @@ export default function SeatSwapApp() {
     }
   }
 
+  function rememberManagementCode(id: string, code: string) {
+    const next = { ...managementCodes, [id]: code };
+    setManagementCodes(next);
+    window.localStorage.setItem(MANAGEMENT_CODES_KEY, JSON.stringify(next));
+  }
+
+  function forgetManagementCode(id: string) {
+    const next = { ...managementCodes };
+    delete next[id];
+    setManagementCodes(next);
+    window.localStorage.setItem(MANAGEMENT_CODES_KEY, JSON.stringify(next));
+  }
+
+  function openManager(id = "", code = "") {
+    setManagedRecordId(id);
+    setManagementCodeInput(code);
+    setManagerOpen(true);
+  }
+
+  async function manageRecord(action: "completed-swap" | "completed-sale" | "delete") {
+    if (!managedRecordId.trim() || !managementCodeInput.trim()) {
+      setMessage("请输入记录号和管理码");
+      return;
+    }
+    setManaging(true);
+    try {
+      const response = await fetch("/api/records", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: managedRecordId.trim(), managementCode: managementCodeInput.trim(), action }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error ?? "暂时无法管理这条信息");
+      setRecords((current) => current.filter((record) => record.id !== managedRecordId.trim()));
+      forgetManagementCode(managedRecordId.trim());
+      setManagerOpen(false);
+      setMessage(action === "completed-swap" ? "已标记为已换，联系方式已关闭" : action === "completed-sale" ? "已标记为已出，联系方式已关闭" : "信息已删除，联系方式已关闭");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "暂时无法管理这条信息");
+    } finally {
+      setManaging(false);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const publishSession = activeEvent.sessions.find((item) => item.id === publishSessionId && !item.ended);
@@ -389,11 +459,15 @@ export default function SeatSwapApp() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "提交失败");
       setRecords((current) => [payload.record, ...current]);
+      if (payload.managementCode) {
+        rememberManagementCode(payload.record.id, payload.managementCode);
+        setManagementNotice({ id: payload.record.id, code: payload.managementCode });
+      }
       setDemo(Boolean(payload.demo) || demo);
       setForm(emptyForm);
       setOpen(false);
       setSessionId(publishSession.id);
-      setMessage(payload.demo ? "已在演示模式预览" : "发布成功，祝你顺利找到同好");
+      setMessage(payload.demo ? "已在演示模式预览" : "发布成功，请保存管理码");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "提交失败，请稍后再试");
     } finally {
@@ -509,11 +583,11 @@ export default function SeatSwapApp() {
                   <div className="card-topline"><div className="label-stack"><span className={`type-label type-${record.type}`}><i />{copy.label}</span>{matched && <span className="match-label">MATCH · 可能匹配</span>}</div><time>{relativeTime(record.createdAt)}</time></div>
                   <div className="session-line"><span aria-hidden="true" />{record.session}<i />{record.artist}</div>
                   <div className={`route route-${record.type}`}>
-                    {record.type === "buy" ? <div className="route-block route-wide"><small>{copy.action}</small><strong>{record.toArea}</strong></div> : <><div className="route-block"><small>{copy.from}</small><strong>{record.fromArea}</strong></div>{record.type === "swap" && <span className="route-arrow" aria-hidden="true"><i /><i /></span>}<div className="route-block"><small>{copy.action}</small><strong>{record.type === "sell" ? record.price || "面议" : record.toArea}</strong></div></>}
+                    {record.type === "buy" ? <div className="route-block route-wide"><small>{copy.action}</small><strong>{record.toArea}</strong>{record.toSeat && <em className="seat-detail">具体座位：{record.toSeat}</em>}</div> : <><div className="route-block"><small>{copy.from}</small><strong>{record.fromArea}</strong>{record.fromSeat && <em className="seat-detail">具体座位：{record.fromSeat}</em>}</div>{record.type === "swap" && <span className="route-arrow" aria-hidden="true"><i /><i /></span>}<div className="route-block"><small>{copy.action}</small><strong>{record.type === "sell" ? record.price || "面议" : record.toArea}</strong>{record.type === "swap" && record.toSeat && <em className="seat-detail">具体座位：{record.toSeat}</em>}</div></>}
                   </div>
                   <div className="tag-row">{record.type !== "sell" && record.price && <span>{record.price}</span>}{record.extra && <span>{record.extra}</span>}{record.group && <span>{record.group}</span>}</div>
                   {record.note && <p className="card-note">“{record.note}”</p>}
-                  <div className="card-footer"><div className="masked-contact"><small>CONTACT</small><strong>{record.contactMasked}</strong></div><button type="button" onClick={() => copyContact(record)}><span aria-hidden="true" />复制联系</button></div>
+                  <div className="card-footer"><div className="masked-contact"><small>CONTACT</small><strong>{record.contactMasked}</strong></div><div className="card-actions">{managementCodes[record.id] && <button type="button" className="manage-record-button" onClick={() => openManager(record.id, managementCodes[record.id])}>管理我的信息</button>}<button type="button" onClick={() => copyContact(record)}><span aria-hidden="true" />复制联系</button></div></div>
                 </article>
               );
             })}
@@ -521,13 +595,13 @@ export default function SeatSwapApp() {
         )}
       </section>
 
-      <footer className="site-footer"><span className="footer-wave" aria-hidden="true"><i /><i /><i /></span><p>非官方粉丝互助信息板</p><small>演出资料以主办方与正规票务平台最终公告为准。</small></footer>
+      <footer className="site-footer"><span className="footer-wave" aria-hidden="true"><i /><i /><i /></span><p>非官方粉丝互助信息板</p><small>演出资料以主办方与正规票务平台最终公告为准。</small><button className="recover-management" type="button" onClick={() => openManager()}>管理已有信息</button></footer>
 
       <button ref={publishButtonRef} className="publish-button" type="button" onClick={openPublish} aria-disabled={noEvents || publishableSessions.length === 0}><span aria-hidden="true" /><b>{!noEvents && publishableSessions.length ? "发布信息" : "暂无可发场次"}</b></button>
 
       {open && (
         <div className="sheet-overlay" onMouseDown={() => setOpen(false)}>
-          <section ref={sheetRef} className="publish-sheet" role="dialog" aria-modal="true" aria-labelledby="publish-title" onMouseDown={(event) => event.stopPropagation()}>
+          <section ref={dialogRef} className="publish-sheet" role="dialog" aria-modal="true" aria-labelledby="publish-title" onMouseDown={(event) => event.stopPropagation()}>
             <div className="sheet-handle" aria-hidden="true" />
             <div className="sheet-header"><div><span className="section-index">NEW</span><h2 id="publish-title">发布 · {activeEvent.city}</h2></div><button type="button" onClick={() => setOpen(false)} aria-label="关闭发布窗口"><i /><i /></button></div>
             <p className="publish-event-name">{activeEvent.artist}<span>{activeEvent.venue}</span></p>
@@ -544,6 +618,10 @@ export default function SeatSwapApp() {
                 onTargetChange={setActiveSeatTarget}
                 onAreaChange={updateArea}
               />
+              <div className="split-fields seat-detail-fields">
+                {form.type !== "buy" && <label><span>当前具体座位 <small>选填</small></span><input maxLength={80} value={form.fromSeat} onChange={(e) => setForm({ ...form, fromSeat: e.target.value })} placeholder="例：12 排 18 座" /></label>}
+                {form.type !== "sell" && <label><span>{form.type === "buy" ? "期望具体座位" : "想换具体座位"} <small>选填</small></span><input maxLength={80} value={form.toSeat} onChange={(e) => setForm({ ...form, toSeat: e.target.value })} placeholder="例：12 排 18 座" /></label>}
+              </div>
               <div className="form-grid">
                 <label><span>联系方式<b>*</b></span><input required maxLength={120} value={form.contact} onChange={(e) => setForm({ ...form, contact: e.target.value })} placeholder="推荐填写微信号或 QQ" /></label>
               </div>
@@ -551,6 +629,23 @@ export default function SeatSwapApp() {
               <p className="form-privacy"><span aria-hidden="true" />联系方式只在主动点击时单条获取，列表不会直接展示完整内容。</p>
               <button className="submit-button" disabled={submitting} type="submit"><span>{submitting ? "正在发布" : "确认发布"}</span><i aria-hidden="true" /></button>
             </form>
+          </section>
+        </div>
+      )}
+      {managementNotice && (
+        <div className="sheet-overlay" onMouseDown={() => setManagementNotice(null)}>
+          <section ref={dialogRef} className="management-sheet" role="dialog" aria-modal="true" aria-labelledby="management-code-title" onMouseDown={(event) => event.stopPropagation()}>
+            <span className="section-index">KEEP</span><h2 id="management-code-title">保存你的管理码</h2><p>换手机后只有这串码能把信息标记为已换、已出或删除。请截图保存。</p><code>{managementNotice.code}</code><small>记录号：{managementNotice.id}</small><button type="button" onClick={() => { navigator.clipboard?.writeText(managementNotice.code); setMessage("管理码已复制"); }}>复制管理码</button><button type="button" className="plain-button" onClick={() => setManagementNotice(null)}>我已保存</button>
+          </section>
+        </div>
+      )}
+      {managerOpen && (
+        <div className="sheet-overlay" onMouseDown={() => setManagerOpen(false)}>
+          <section ref={dialogRef} className="management-sheet" role="dialog" aria-modal="true" aria-labelledby="manage-record-title" onMouseDown={(event) => event.stopPropagation()}>
+            <span className="section-index">MANAGE</span><h2 id="manage-record-title">管理我的信息</h2><p>标记后会立刻下架，别人无法再获取你的联系方式。</p>
+            <label><span>记录号</span><input value={managedRecordId} onChange={(event) => setManagedRecordId(event.target.value)} placeholder="发布成功时显示的记录号" /></label>
+            <label><span>管理码</span><input value={managementCodeInput} onChange={(event) => setManagementCodeInput(event.target.value)} placeholder="输入或粘贴管理码" /></label>
+            <div className="management-actions"><button type="button" disabled={managing} onClick={() => manageRecord("completed-swap")}>已换</button><button type="button" disabled={managing} onClick={() => manageRecord("completed-sale")}>已出</button><button type="button" disabled={managing} className="danger-button" onClick={() => manageRecord("delete")}>删除</button></div><button type="button" className="plain-button" onClick={() => setManagerOpen(false)}>取消</button>
           </section>
         </div>
       )}

@@ -56,6 +56,8 @@ test("Guangzhou and Nanjing remain clearly marked fare fallbacks", () => {
   const nanjing = getSeatPlan("roy-nanjing");
   assert.equal(guangzhou?.sourceKind, "fare-fallback");
   assert.equal(nanjing?.sourceKind, "fare-fallback");
+  assert.equal(guangzhou?.renderMode, "fare-only");
+  assert.equal(nanjing?.renderMode, "fare-only");
   assert.deepEqual(
     guangzhou?.zones.slice(0, 5).map((zone) => zone.value),
     ["1980元票档", "1680元票档", "1280元票档", "921元票档", "480元票档"],
@@ -64,6 +66,17 @@ test("Guangzhou and Nanjing remain clearly marked fare fallbacks", () => {
     nanjing?.zones.slice(0, 6).map((zone) => zone.value),
     ["1680元票档", "1380元票档", "1080元票档", "880元票档", "580元票档", "380元票档"],
   );
+});
+
+test("seat plan evidence only permits verified layout claims", () => {
+  const qingdao = getSeatPlan("quadrant-qingdao");
+  const tmea = getSeatPlan("tmea-macao");
+
+  assert.equal(qingdao?.evidenceLevel, "fan-reference");
+  assert.equal(qingdao?.renderMode, "spatial-reference");
+  assert.equal(qingdao?.stagePosition, "top");
+  assert.equal(tmea?.evidenceLevel, "published-plan");
+  assert.equal(tmea?.renderMode, "tier-only");
 });
 
 test("seat selections are validated against the active event", () => {
