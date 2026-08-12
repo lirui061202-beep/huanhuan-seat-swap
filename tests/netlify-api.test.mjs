@@ -20,6 +20,9 @@ function createMemoryStore(seed = []) {
     async setJSON(key, value) {
       values.set(key, structuredClone(value));
     },
+    async delete(key) {
+      values.delete(key);
+    },
   };
 }
 
@@ -55,6 +58,85 @@ test("creates a record without exposing its full contact", async () => {
   assert.equal(body.record.id, "record-1");
   assert.equal(body.record.contactMasked, "微信:bo****45");
   assert.equal(JSON.stringify(body).includes("bowen12345"), false);
+});
+
+test("creates a one-time management code without leaking its stored digest", async () => {
+  const store = createMemoryStore();
+  const api = createRecordsApi({
+    openStore: () => store,
+    randomId: () => "record-1",
+    randomManagementCode: () => "manage-code-1",
+  });
+
+  const response = await api.records(new Request("https://example.test/api/records", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(validSubmission),
+  }));
+  const body = await response.json();
+  const stored = await store.get("records/record-1");
+
+  assert.equal(response.status, 201);
+  assert.equal(body.managementCode, "manage-code-1");
+  assert.equal(JSON.stringify(body.record).includes("manage-code-1"), false);
+  assert.notEqual(stored.managementCodeHash, "manage-code-1");
+  assert.equal(JSON.stringify(body).includes(stored.managementCodeHash), false);
+});
+
+test("valid management code closes a record and blocks its contact", async () => {
+  const store = createMemoryStore();
+  const api = createRecordsApi({
+    openStore: () => store,
+    randomId: () => "record-1",
+    randomManagementCode: () => "manage-code-1",
+  });
+  await api.records(new Request("https://example.test/api/records", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(validSubmission),
+  }));
+
+  const managed = await api.records(new Request("https://example.test/api/records", {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id: "record-1", managementCode: "manage-code-1", action: "completed-swap" }),
+  }));
+  const contact = await api.contact(new Request("https://example.test/api/contact?id=record-1"));
+
+  assert.equal(managed.status, 200);
+  assert.deepEqual(await managed.json(), { status: "completed-swap" });
+  assert.equal(contact.status, 404);
+});
+
+test("rejects a wrong management code and deletes only with the right one", async () => {
+  const store = createMemoryStore([{
+    id: "record-1",
+    ...validSubmission,
+    status: "active",
+    managementCodeHash: "hash:expected",
+    createdAt: 1786464000000,
+  }]);
+  const api = createRecordsApi({
+    openStore: () => store,
+    hashManagementCode: async (value) => `hash:${value}`,
+  });
+
+  const wrong = await api.records(new Request("https://example.test/api/records", {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id: "record-1", managementCode: "wrong", action: "delete" }),
+  }));
+  assert.equal(wrong.status, 404);
+  assert.equal((await store.get("records/record-1")).status, "active");
+
+  const removed = await api.records(new Request("https://example.test/api/records", {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id: "record-1", managementCode: "expected", action: "delete" }),
+  }));
+
+  assert.equal(removed.status, 200);
+  assert.equal(await store.get("records/record-1"), null);
 });
 
 test("lists only the newest 100 active records", async () => {
