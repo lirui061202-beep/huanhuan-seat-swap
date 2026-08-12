@@ -240,6 +240,7 @@ export default function SeatSwapApp() {
   const [managing, setManaging] = useState(false);
   const publishButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
+  const lastDialogTriggerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -290,7 +291,9 @@ export default function SeatSwapApp() {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        setOpen(false);
+        if (managementNotice) setManagementNotice(null);
+        else if (managerOpen) setManagerOpen(false);
+        else setOpen(false);
         return;
       }
       if (event.key !== "Tab") return;
@@ -311,7 +314,7 @@ export default function SeatSwapApp() {
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       previousInert.forEach(([element, inert]) => { element.inert = inert; });
-      publishButtonRef.current?.focus();
+      (lastDialogTriggerRef.current ?? publishButtonRef.current)?.focus();
     };
   }, [open, managerOpen, managementNotice]);
 
@@ -359,12 +362,13 @@ export default function SeatSwapApp() {
     if (firstOpen) setPublishSessionId(firstOpen.id);
   }
 
-  function openPublish() {
+  function openPublish(trigger?: HTMLElement) {
     if (noEvents || publishableSessions.length === 0) {
       setMessage(noEvents ? "这个分类暂无官宣场次，暂不能发布" : "这个演出已经结束，暂不能再发布");
       return;
     }
     const selected = activeSession && !activeSession.ended ? activeSession : publishableSessions[0];
+    lastDialogTriggerRef.current = trigger ?? publishButtonRef.current;
     setPublishSessionId(selected.id);
     setActiveSeatTarget(form.type === "buy" ? "toArea" : "fromArea");
     setOpen(true);
@@ -411,7 +415,8 @@ export default function SeatSwapApp() {
     window.localStorage.setItem(MANAGEMENT_CODES_KEY, JSON.stringify(next));
   }
 
-  function openManager(id = "", code = "") {
+  function openManager(id = "", code = "", trigger?: HTMLElement) {
+    lastDialogTriggerRef.current = trigger ?? publishButtonRef.current;
     setManagedRecordId(id);
     setManagementCodeInput(code);
     setManagerOpen(true);
@@ -587,7 +592,7 @@ export default function SeatSwapApp() {
                   </div>
                   <div className="tag-row">{record.type !== "sell" && record.price && <span>{record.price}</span>}{record.extra && <span>{record.extra}</span>}{record.group && <span>{record.group}</span>}</div>
                   {record.note && <p className="card-note">“{record.note}”</p>}
-                  <div className="card-footer"><div className="masked-contact"><small>CONTACT</small><strong>{record.contactMasked}</strong></div><div className="card-actions">{managementCodes[record.id] && <button type="button" className="manage-record-button" onClick={() => openManager(record.id, managementCodes[record.id])}>管理我的信息</button>}<button type="button" onClick={() => copyContact(record)}><span aria-hidden="true" />复制联系</button></div></div>
+                  <div className="card-footer"><div className="masked-contact"><small>CONTACT</small><strong>{record.contactMasked}</strong></div><div className="card-actions">{managementCodes[record.id] && <button type="button" className="manage-record-button" onClick={(event) => openManager(record.id, managementCodes[record.id], event.currentTarget)}>管理我的信息</button>}<button type="button" onClick={() => copyContact(record)}><span aria-hidden="true" />复制联系</button></div></div>
                 </article>
               );
             })}
@@ -595,9 +600,9 @@ export default function SeatSwapApp() {
         )}
       </section>
 
-      <footer className="site-footer"><span className="footer-wave" aria-hidden="true"><i /><i /><i /></span><p>非官方粉丝互助信息板</p><small>演出资料以主办方与正规票务平台最终公告为准。</small><button className="recover-management" type="button" onClick={() => openManager()}>管理已有信息</button></footer>
+      <footer className="site-footer"><span className="footer-wave" aria-hidden="true"><i /><i /><i /></span><p>非官方粉丝互助信息板</p><small>演出资料以主办方与正规票务平台最终公告为准。</small><button className="recover-management" type="button" onClick={(event) => openManager("", "", event.currentTarget)}>管理已有信息</button></footer>
 
-      <button ref={publishButtonRef} className="publish-button" type="button" onClick={openPublish} aria-disabled={noEvents || publishableSessions.length === 0}><span aria-hidden="true" /><b>{!noEvents && publishableSessions.length ? "发布信息" : "暂无可发场次"}</b></button>
+      <button ref={publishButtonRef} className="publish-button" type="button" onClick={(event) => openPublish(event.currentTarget)} aria-disabled={noEvents || publishableSessions.length === 0}><span aria-hidden="true" /><b>{!noEvents && publishableSessions.length ? "发布信息" : "暂无可发场次"}</b></button>
 
       {open && (
         <div className="sheet-overlay" onMouseDown={() => setOpen(false)}>

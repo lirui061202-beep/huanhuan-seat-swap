@@ -5,13 +5,14 @@ import test from "node:test";
 const root = new URL("../", import.meta.url);
 
 test("ships the fan exchange product shell without a credential configurator", async () => {
-  const [html, main, app, picker, seatZones, css] = await Promise.all([
+  const [html, main, app, picker, seatZones, css, recordTypes] = await Promise.all([
     readFile(new URL("index.html", root), "utf8"),
     readFile(new URL("src/main.tsx", root), "utf8"),
     readFile(new URL("app/SeatSwapApp.tsx", root), "utf8"),
     readFile(new URL("app/SeatZonePicker.tsx", root), "utf8"),
     readFile(new URL("lib/seat-zones.mjs", root), "utf8"),
     readFile(new URL("app/globals.css", root), "utf8"),
+    readFile(new URL("lib/records.d.mts", root), "utf8"),
   ]);
   const source = `${html}\n${main}\n${app}\n${picker}\n${seatZones}\n${css}`;
 
@@ -49,6 +50,9 @@ test("ships the fan exchange product shell without a credential configurator", a
   assert.match(app, /Escape/);
   assert.match(app, /managementCode/);
   assert.match(app, /当前具体座位/);
+  assert.match(recordTypes, /fromSeat\?: string/);
+  assert.match(recordTypes, /toSeat\?: string/);
+  assert.match(app, /lastDialogTriggerRef/);
   assert.match(app, /管理我的信息/);
   assert.match(app, /已换/);
   assert.match(app, /已出/);

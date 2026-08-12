@@ -2,6 +2,8 @@ export interface SeatRecordInput {
   type: "swap" | "sell" | "buy";
   fromArea?: string;
   toArea?: string;
+  fromSeat?: string;
+  toSeat?: string;
   price?: string;
   extra?: string;
   contact: string;
