@@ -5,13 +5,14 @@ import test from "node:test";
 const root = new URL("../", import.meta.url);
 
 test("ships the fan exchange product shell without a credential configurator", async () => {
-  const [html, main, app, css] = await Promise.all([
+  const [html, main, app, picker, css] = await Promise.all([
     readFile(new URL("index.html", root), "utf8"),
     readFile(new URL("src/main.tsx", root), "utf8"),
     readFile(new URL("app/SeatSwapApp.tsx", root), "utf8"),
+    readFile(new URL("app/SeatZonePicker.tsx", root), "utf8"),
     readFile(new URL("app/globals.css", root), "utf8"),
   ]);
-  const source = `${html}\n${main}\n${app}\n${css}`;
+  const source = `${html}\n${main}\n${app}\n${picker}\n${css}`;
 
   assert.match(source, /换换/);
   assert.match(source, /换座|出票|收票/);
@@ -35,6 +36,12 @@ test("ships the fan exchange product shell without a credential configurator", a
   assert.match(source, /18:30/);
   assert.match(source, /青岛市民健身中心体育场/);
   assert.match(source, /补充信息/);
+  assert.match(source, /点击区域选择/);
+  assert.match(source, /当前区域下拉选择/);
+  assert.match(source, /想换区域下拉选择/);
+  assert.match(source, /资料类型/);
+  assert.match(source, /seat-zone-button/);
+  assert.doesNotMatch(picker, /area-quick/);
   assert.match(source, /hero-concert\.png/);
   assert.match(source, /隐私|脱敏/);
   assert.match(source, /demo|演示/);
