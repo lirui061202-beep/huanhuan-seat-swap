@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import SeatZonePicker, { type SeatTarget } from "./SeatZonePicker";
 
 type RecordType = "swap" | "sell" | "buy";
 
@@ -57,8 +58,6 @@ type EventInfo = {
   venueImage?: string;
   posterImage?: string;
   venueSourceUrl?: string;
-  seatPlan?: "tmea";
-  seatPlanSourceUrl?: string;
 };
 
 const events: EventInfo[] = [
@@ -148,8 +147,6 @@ const events: EventInfo[] = [
     sourceUrl: "https://gmicc.com/cn/offers/entertainment/7th-tencent-music-entertainment-awards-tmea/",
     sourceLabel: "澳门银河官方活动页",
     tone: "gold",
-    seatPlan: "tmea",
-    seatPlanSourceUrl: "https://am.bendibao.com/xiuxian/2026722/3321.shtm",
     sessions: [
       { id: "tmea-0816", date: "8月16日", day: "周日", time: "18:00", value: "8月16日 · 周日 18:00" },
     ],
@@ -196,7 +193,6 @@ const typeCopy = {
   buy: { label: "收票", action: "期望区域", from: "求购", tone: "mint" },
 } as const;
 
-const areaOptions = ["内场", "看台", "包厢", "其他"];
 const emptyForm: FormState = { type: "swap", fromArea: "", toArea: "", price: "", extra: "", contact: "", group: "", note: "" };
 
 function relativeTime(timestamp: number) {
@@ -225,6 +221,7 @@ export default function SeatSwapApp() {
   const [demo, setDemo] = useState(false);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<FormState>(emptyForm);
+  const [activeSeatTarget, setActiveSeatTarget] = useState<SeatTarget>("fromArea");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -277,6 +274,8 @@ export default function SeatSwapApp() {
     const nextEvent = nextFamilyId === "all" ? activeEvent : events.find((item) => item.groups.includes(nextFamilyId));
     if (nextEvent) {
       setEventId(nextEvent.id);
+      setForm((current) => ({ ...current, fromArea: "", toArea: "" }));
+      setActiveSeatTarget("fromArea");
       const firstOpen = nextEvent.sessions.find((item) => !item.ended);
       if (firstOpen) setPublishSessionId(firstOpen.id);
     }
@@ -286,6 +285,8 @@ export default function SeatSwapApp() {
     const nextEvent = events.find((item) => item.id === nextEventId);
     if (!nextEvent) return;
     setEventId(nextEvent.id);
+    setForm((current) => ({ ...current, fromArea: "", toArea: "" }));
+    setActiveSeatTarget("fromArea");
     setSessionId("all");
     const firstOpen = nextEvent.sessions.find((item) => !item.ended);
     if (firstOpen) setPublishSessionId(firstOpen.id);
@@ -298,11 +299,22 @@ export default function SeatSwapApp() {
     }
     const selected = activeSession && !activeSession.ended ? activeSession : publishableSessions[0];
     setPublishSessionId(selected.id);
+    setActiveSeatTarget(form.type === "buy" ? "toArea" : "fromArea");
     setOpen(true);
   }
 
-  function fillArea(field: "fromArea" | "toArea", area: string) {
-    setForm((current) => ({ ...current, [field]: current[field].trim() ? current[field] : `${area} ` }));
+  function chooseType(type: RecordType) {
+    setForm((current) => ({
+      ...current,
+      type,
+      fromArea: type === "buy" ? "" : current.fromArea,
+      toArea: type === "sell" ? "" : current.toArea,
+    }));
+    setActiveSeatTarget(type === "buy" ? "toArea" : "fromArea");
+  }
+
+  function updateArea(target: SeatTarget, value: string) {
+    setForm((current) => ({ ...current, [target]: value }));
   }
 
   async function copyContact(record: SeatRecord) {
@@ -348,7 +360,7 @@ export default function SeatSwapApp() {
 
   return (
     <main className="site-shell">
-      <header className="masthead">
+      <header className="masthead" id="top">
         <div className="brand-row">
           <a className="brand" href="#top" aria-label="返回换换首页">
             <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
@@ -356,16 +368,7 @@ export default function SeatSwapApp() {
           </a>
           <span className="live-pill"><i /> 8–9月场次簿</span>
         </div>
-        <section className="hero" id="top">
-          <div className="eyebrow"><span /> TF FAMILY · AUG—SEP 2026</div>
-          <h1>整个夏天，<br /><em>都在这里换换。</em></h1>
-          <p>TF 家族相关演出、场次、地点与换座信息集中整理。</p>
-          <div className="hero-meta" aria-label="平台状态">
-            <div><strong>14</strong><span>8月场次</span></div>
-            <div><strong>{records.length || "—"}</strong><span>当前信息</span></div>
-            <div><strong>脱敏</strong><span>联系保护</span></div>
-          </div>
-        </section>
+        <div className="compact-hero"><span>TF FAMILY · AUG—SEP 2026</span><strong>选场次，点区域，发布换座</strong></div>
       </header>
 
       <section className="catalog-panel" aria-label="TF家族演出目录">
@@ -424,23 +427,19 @@ export default function SeatSwapApp() {
                 <a href={activeEvent.sourceUrl} target="_blank" rel="noreferrer">{activeEvent.sourceLabel} ↗</a>
                 {activeEvent.venueSourceUrl && <a href={activeEvent.venueSourceUrl} target="_blank" rel="noreferrer">场馆图来源 ↗</a>}
               </div>
-              {activeEvent.seatPlan === "tmea" ? (
-                <div className="seat-plan-card" aria-label="TMEA场内区域示意">
-                  <div className="seat-plan-head"><strong>场内区域图</strong><span>已公开礼包分区对应</span></div>
-                  <div className="seat-plan">
-                    <div className="plan-stage">STAGE · 舞台</div>
-                    <div className="plan-floor"><b>A礼包</b><span>内场</span></div>
-                    <div className="plan-ring ring-one"><b>B礼包</b><span>一层看台</span></div>
-                    <div className="plan-ring ring-two"><b>C礼包</b><span>二层看台</span></div>
-                    <div className="plan-ring ring-three"><b>D / E / F礼包</b><span>三层看台</span></div>
-                  </div>
-                  <p>座位随机分配、不支持选座；具体区域以出票结果为准。{activeEvent.seatPlanSourceUrl && <a href={activeEvent.seatPlanSourceUrl} target="_blank" rel="noreferrer">分区信息来源 ↗</a>}</p>
-                </div>
-              ) : (
-                <p className="map-note">官方区域图待更新 · 暂不使用无法核验的网传座位图。</p>
-              )}
             </div>
           </section>
+          <div className="public-seat-picker">
+            <SeatZonePicker
+              eventId={activeEvent.id}
+              mode={form.type}
+              fromArea={form.fromArea}
+              toArea={form.toArea}
+              activeTarget={activeSeatTarget}
+              onTargetChange={setActiveSeatTarget}
+              onAreaChange={updateArea}
+            />
+          </div>
         </>
       )}
 
@@ -490,11 +489,18 @@ export default function SeatSwapApp() {
             <div className="sheet-header"><div><span className="section-index">NEW</span><h2 id="publish-title">发布 · {activeEvent.city}</h2></div><button type="button" onClick={() => setOpen(false)} aria-label="关闭发布窗口"><i /><i /></button></div>
             <p className="publish-event-name">{activeEvent.artist}<span>{activeEvent.venue}</span></p>
             <form onSubmit={submit}>
-              <fieldset className="type-picker"><legend>信息类型</legend>{filters.slice(1).map((item) => <label className={form.type === item.value ? "active" : ""} key={item.value}><input type="radio" name="type" value={item.value} checked={form.type === item.value} onChange={() => setForm((current) => ({ ...current, type: item.value as RecordType }))} /><span />{item.label}</label>)}</fieldset>
-              <fieldset className="publish-session-picker"><legend>选择场次<b>*</b></legend><div>{publishableSessions.map((item) => <label className={publishSessionId === item.id ? "active" : ""} key={item.id}><input type="radio" name="session" value={item.id} checked={publishSessionId === item.id} onChange={() => setPublishSessionId(item.id)} /><strong>{item.date}</strong><span>{item.day} · {item.time}</span></label>)}</div></fieldset>
+              <fieldset className="type-picker"><legend>信息类型</legend>{filters.slice(1).map((item) => <label className={form.type === item.value ? "active" : ""} key={item.value}><input type="radio" name="type" value={item.value} checked={form.type === item.value} onChange={() => chooseType(item.value as RecordType)} /><span />{item.label}</label>)}</fieldset>
+              <label className="publish-session-select"><span>选择场次<b>*</b></span><select required aria-label="发布场次下拉选择" value={publishSessionId} onChange={(event) => setPublishSessionId(event.target.value)}>{publishableSessions.map((item) => <option value={item.id} key={item.id}>{item.date} · {item.day} {item.time}</option>)}</select></label>
+              <SeatZonePicker
+                eventId={activeEvent.id}
+                mode={form.type}
+                fromArea={form.fromArea}
+                toArea={form.toArea}
+                activeTarget={activeSeatTarget}
+                onTargetChange={setActiveSeatTarget}
+                onAreaChange={updateArea}
+              />
               <div className="form-grid">
-                {form.type !== "buy" && <div className="area-field"><span>{form.type === "sell" ? "座位区域" : "当前区域"}<b>*</b></span><div className="area-quick" aria-label="当前区域快捷选择">{areaOptions.map((area) => <button type="button" onClick={() => fillArea("fromArea", area)} key={area}>{area}</button>)}</div><input required maxLength={80} value={form.fromArea} onChange={(e) => setForm({ ...form, fromArea: e.target.value })} placeholder="选区域后补充区号、排号、座号" /></div>}
-                {form.type !== "sell" && <div className="area-field"><span>{form.type === "buy" ? "期望区域" : "想换区域"}<b>*</b></span><div className="area-quick" aria-label="期望区域快捷选择">{areaOptions.map((area) => <button type="button" onClick={() => fillArea("toArea", area)} key={area}>{area}</button>)}</div><input required maxLength={80} value={form.toArea} onChange={(e) => setForm({ ...form, toArea: e.target.value })} placeholder="选区域后补充接受的区号或范围" /></div>}
                 <label><span>联系方式<b>*</b></span><input required maxLength={120} value={form.contact} onChange={(e) => setForm({ ...form, contact: e.target.value })} placeholder="推荐填写微信号或 QQ" /></label>
               </div>
               <details className="optional-details"><summary><span><strong>补充信息</strong><small>票价、差价、同好群、备注</small></span><i aria-hidden="true" /></summary><div className="form-grid optional-grid"><div className="split-fields"><label><span>{form.type === "buy" ? "预算" : "票价"}</span><input maxLength={80} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="例：¥680" /></label><label><span>差价说明</span><input maxLength={80} value={form.extra} onChange={(e) => setForm({ ...form, extra: e.target.value })} placeholder="例：原价互补" /></label></div><label><span>同好群</span><input maxLength={80} value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} placeholder="选填，不要填写群二维码链接" /></label><label><span>补充说明</span><textarea maxLength={240} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="说明张数、接受区域和交易方式" /></label></div></details>
