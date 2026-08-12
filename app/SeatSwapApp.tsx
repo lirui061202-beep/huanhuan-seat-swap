@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import SeatZonePicker, { type SeatTarget } from "./SeatZonePicker";
 
 type RecordType = "swap" | "sell" | "buy";
@@ -224,6 +224,8 @@ export default function SeatSwapApp() {
   const [activeSeatTarget, setActiveSeatTarget] = useState<SeatTarget>("fromArea");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
+  const publishButtonRef = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -247,6 +249,47 @@ export default function SeatSwapApp() {
     const timer = window.setTimeout(() => setMessage(""), 3200);
     return () => window.clearTimeout(timer);
   }, [message]);
+
+  useEffect(() => {
+    const sheet = sheetRef.current;
+    if (!open || !sheet) return;
+    const overlay = sheet.parentElement;
+    const siblings = Array.from(overlay?.parentElement?.children ?? [])
+      .filter((element): element is HTMLElement => element instanceof HTMLElement && element !== overlay);
+    const previousInert = siblings.map((element) => [element, element.inert] as const);
+    siblings.forEach((element) => { element.inert = true; });
+
+    const focusableSelector = "button:not([disabled]), select:not([disabled]), input:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex='-1'])";
+    const focusables = () => Array.from(sheet.querySelectorAll<HTMLElement>(focusableSelector)).filter((element) => !element.closest("[inert]"));
+    focusables()[0]?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusables();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      previousInert.forEach(([element, inert]) => { element.inert = inert; });
+      publishButtonRef.current?.focus();
+    };
+  }, [open]);
 
   const filteredEvents = familyId === "all"
     ? events
@@ -480,11 +523,11 @@ export default function SeatSwapApp() {
 
       <footer className="site-footer"><span className="footer-wave" aria-hidden="true"><i /><i /><i /></span><p>非官方粉丝互助信息板</p><small>演出资料以主办方与正规票务平台最终公告为准。</small></footer>
 
-      <button className="publish-button" type="button" onClick={openPublish} aria-disabled={noEvents || publishableSessions.length === 0}><span aria-hidden="true" /><b>{!noEvents && publishableSessions.length ? "发布信息" : "暂无可发场次"}</b></button>
+      <button ref={publishButtonRef} className="publish-button" type="button" onClick={openPublish} aria-disabled={noEvents || publishableSessions.length === 0}><span aria-hidden="true" /><b>{!noEvents && publishableSessions.length ? "发布信息" : "暂无可发场次"}</b></button>
 
       {open && (
         <div className="sheet-overlay" onMouseDown={() => setOpen(false)}>
-          <section className="publish-sheet" role="dialog" aria-modal="true" aria-labelledby="publish-title" onMouseDown={(event) => event.stopPropagation()}>
+          <section ref={sheetRef} className="publish-sheet" role="dialog" aria-modal="true" aria-labelledby="publish-title" onMouseDown={(event) => event.stopPropagation()}>
             <div className="sheet-handle" aria-hidden="true" />
             <div className="sheet-header"><div><span className="section-index">NEW</span><h2 id="publish-title">发布 · {activeEvent.city}</h2></div><button type="button" onClick={() => setOpen(false)} aria-label="关闭发布窗口"><i /><i /></button></div>
             <p className="publish-event-name">{activeEvent.artist}<span>{activeEvent.venue}</span></p>
@@ -497,6 +540,7 @@ export default function SeatSwapApp() {
                 fromArea={form.fromArea}
                 toArea={form.toArea}
                 activeTarget={activeSeatTarget}
+                compact
                 onTargetChange={setActiveSeatTarget}
                 onAreaChange={updateArea}
               />

@@ -8,6 +8,7 @@ type SeatZonePickerProps = {
   fromArea: string;
   toArea: string;
   activeTarget: SeatTarget;
+  compact?: boolean;
   onTargetChange: (target: SeatTarget) => void;
   onAreaChange: (target: SeatTarget, value: string) => void;
 };
@@ -18,6 +19,7 @@ export default function SeatZonePicker({
   fromArea,
   toArea,
   activeTarget,
+  compact = false,
   onTargetChange,
   onAreaChange,
 }: SeatZonePickerProps) {
@@ -46,7 +48,7 @@ export default function SeatZonePicker({
   function areaSelect(target: SeatTarget, label: string, value: string) {
     const selectValue = selectedValue(value);
     const isCustom = selectValue === "其他区域";
-    const selectAriaLabel = target === "fromArea" ? "当前区域下拉选择" : "想换区域下拉选择";
+    const selectAriaLabel = `${label}下拉选择`;
     return (
       <label className={`seat-area-select ${activeTarget === target ? "is-active" : ""}`}>
         <span>{label}<b>*</b></span>
@@ -82,8 +84,69 @@ export default function SeatZonePicker({
     );
   }
 
+  function zoneButton(zone: (typeof activePlan.zones)[number]) {
+    const fromSelected = selectedFrom === zone.value;
+    const toSelected = selectedTo === zone.value;
+    return (
+      <button
+        type="button"
+        className={`seat-zone-button ${fromSelected ? "is-from" : ""} ${toSelected ? "is-to" : ""}`}
+        aria-pressed={fromSelected || toSelected}
+        aria-label={`${zone.label}${fromSelected ? "，当前区域" : ""}${toSelected ? "，想换区域" : ""}`}
+        onClick={() => chooseFromMap(zone.value)}
+        key={zone.value}
+      >
+        {zone.label.replace(/元票档$/, "")}
+      </button>
+    );
+  }
+
+  function groupBody(group: string) {
+    const zones = activePlan.zones.filter((zone) => zone.group === group);
+    const hasDirections = zones.some((zone) => ["east", "north", "west"].includes(zone.sector));
+    if (!hasDirections) return <div className="seat-zone-row">{zones.map(zoneButton)}</div>;
+    return (
+      <div className="seat-tier-layout">
+        <div className="seat-sector seat-sector-north"><span>北</span>{zones.filter((zone) => zone.sector === "north").map(zoneButton)}</div>
+        <div className="seat-sector seat-sector-west"><span>西</span>{zones.filter((zone) => zone.sector === "west").map(zoneButton)}</div>
+        <div className="seat-sector seat-sector-field" aria-hidden="true">内场</div>
+        <div className="seat-sector seat-sector-east"><span>东</span>{zones.filter((zone) => zone.sector === "east").map(zoneButton)}</div>
+      </div>
+    );
+  }
+
+  const map = (
+    <div className={`seat-map seat-map-${plan.layout}`}>
+      <div className="seat-map-stage"><span>{plan.stageLabel}</span></div>
+      <div className="seat-map-groups">
+        {groups.map((group) => {
+          const directional = activePlan.zones.some((zone) => zone.group === group && ["east", "north", "west"].includes(zone.sector));
+          return directional ? (
+            <details className="seat-tier-group" key={group}>
+              <summary>{group}<i aria-hidden="true" /></summary>
+              {groupBody(group)}
+            </details>
+          ) : (
+            <div className="seat-zone-group" key={group}>
+              <span>{group}</span>
+              {groupBody(group)}
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          className={`seat-zone-button seat-zone-other ${selectedFrom === "其他区域" ? "is-from" : ""} ${selectedTo === "其他区域" ? "is-to" : ""}`}
+          aria-pressed={selectedFrom === "其他区域" || selectedTo === "其他区域"}
+          onClick={() => chooseFromMap("其他区域")}
+        >
+          其他区域
+        </button>
+      </div>
+    </div>
+  );
+
   return (
-    <section className="seat-zone-picker" aria-label="座位区域选择">
+    <section className={`seat-zone-picker ${compact ? "seat-zone-picker-compact" : ""}`} aria-label="座位区域选择">
       <div className="seat-picker-heading">
         <div><span>座位及视野</span><strong>点击区域选择</strong></div>
         <small>资料类型 · {plan.sourceLabel}</small>
@@ -100,42 +163,7 @@ export default function SeatZonePicker({
         </div>
       )}
 
-      <div className={`seat-map seat-map-${plan.layout}`}>
-        <div className="seat-map-stage"><span>{plan.stageLabel}</span></div>
-        <div className="seat-map-groups">
-          {groups.map((group) => (
-            <div className="seat-zone-group" key={group}>
-              <span>{group}</span>
-              <div>
-                {plan.zones.filter((zone) => zone.group === group).map((zone) => {
-                  const fromSelected = selectedFrom === zone.value;
-                  const toSelected = selectedTo === zone.value;
-                  return (
-                    <button
-                      type="button"
-                      className={`seat-zone-button ${fromSelected ? "is-from" : ""} ${toSelected ? "is-to" : ""}`}
-                      aria-pressed={fromSelected || toSelected}
-                      aria-label={`${zone.label}${fromSelected ? "，当前区域" : ""}${toSelected ? "，想换区域" : ""}`}
-                      onClick={() => chooseFromMap(zone.value)}
-                      key={zone.value}
-                    >
-                      {zone.label.replace(/元票档$/, "")}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-          <button
-            type="button"
-            className={`seat-zone-button seat-zone-other ${selectedFrom === "其他区域" ? "is-from" : ""} ${selectedTo === "其他区域" ? "is-to" : ""}`}
-            aria-pressed={selectedFrom === "其他区域" || selectedTo === "其他区域"}
-            onClick={() => chooseFromMap("其他区域")}
-          >
-            其他区域
-          </button>
-        </div>
-      </div>
+      {compact ? <details className="compact-seat-map"><summary>展开区域图点选<i aria-hidden="true" /></summary>{map}</details> : map}
 
       <div className="seat-map-legend" aria-label="已选区域图例">
         {mode !== "buy" && <span className="legend-from"><i /> 当前：{fromArea || "未选"}</span>}

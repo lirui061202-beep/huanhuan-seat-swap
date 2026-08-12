@@ -30,6 +30,9 @@ test("Qingdao exposes the supplied fan reference section labels", () => {
   assert.ok(values.includes("B4区"));
   assert.ok(values.includes("二层西03区"));
   assert.ok(values.includes("四层北32区"));
+  assert.equal(plan?.zones.find((zone) => zone.value === "二层东18区")?.sector, "east");
+  assert.equal(plan?.zones.find((zone) => zone.value === "二层北24区")?.sector, "north");
+  assert.equal(plan?.zones.find((zone) => zone.value === "二层西01区")?.sector, "west");
 });
 
 test("TMEA maps every official gift package to its seating tier", () => {

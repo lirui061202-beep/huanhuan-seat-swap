@@ -5,6 +5,7 @@ export type SeatZone = {
   value: string;
   label: string;
   group: string;
+  sector: "center" | "floor" | "east" | "north" | "west";
   position: number;
 };
 

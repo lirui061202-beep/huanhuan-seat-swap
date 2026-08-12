@@ -37,14 +37,16 @@ test("ships the fan exchange product shell without a credential configurator", a
   assert.match(source, /青岛市民健身中心体育场/);
   assert.match(source, /补充信息/);
   assert.match(source, /点击区域选择/);
-  assert.match(source, /当前区域下拉选择/);
-  assert.match(source, /想换区域下拉选择/);
+  assert.match(picker, /selectAriaLabel = `\$\{label\}下拉选择`/);
   assert.match(source, /资料类型/);
   assert.match(source, /seat-zone-button/);
   assert.doesNotMatch(picker, /area-quick/);
   assert.match(source, /选场次，点区域，发布换座/);
   assert.match(source, /发布场次下拉选择/);
   assert.match(app, /<SeatZonePicker/);
+  assert.match(app, /compact/);
+  assert.match(app, /inert/);
+  assert.match(app, /Escape/);
   assert.doesNotMatch(source, /整个夏天，/);
   assert.doesNotMatch(source, /TF 家族相关演出、场次、地点与换座信息集中整理/);
   assert.doesNotMatch(source, /hero-meta/);
